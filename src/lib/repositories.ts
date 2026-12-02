@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import type { CheckInInsert, CheckInUpdate, PostInsert, PostUpdate, ProfileUpdate, ResourceCategory, ResourceInsert, ResourceUpdate } from './supabase'
+import type { CheckInInsert, CheckInUpdate, CircleReplyInsert, PeerCircle, PostInsert, PostUpdate, ProfileUpdate, ResourceCategory, ResourceInsert, ResourceUpdate } from './supabase'
 
 function requireClient() {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -94,6 +94,46 @@ export async function deleteCheckIn(id: string, userId: string) {
 
 export async function listPosts() {
   const { data, error } = await requireClient().from('posts').select('*').order('created_at', { ascending: false })
+  if (error) throw error
+  return data
+}
+
+export async function listPeerCircles(userId: string): Promise<PeerCircle[]> {
+  const client = requireClient()
+  const [{ data: circles, error: circlesError }, { data: memberships, error: membershipsError }] = await Promise.all([
+    client.from('circles').select('*').order('name'),
+    client.from('circle_memberships').select('circle_id').eq('user_id', userId),
+  ])
+  if (circlesError) throw circlesError
+  if (membershipsError) throw membershipsError
+  const joinedCircleIds = new Set((memberships ?? []).map(membership => membership.circle_id))
+  return (circles ?? []).map(circle => ({ ...circle, joined: joinedCircleIds.has(circle.id) }))
+}
+
+export async function joinCircle(circleId: string, userId: string) {
+  const { error } = await requireClient().from('circle_memberships').insert({ circle_id: circleId, user_id: userId })
+  if (error) throw error
+}
+
+export async function leaveCircle(circleId: string, userId: string) {
+  const { error } = await requireClient().from('circle_memberships').delete().eq('circle_id', circleId).eq('user_id', userId)
+  if (error) throw error
+}
+
+export async function listCirclePosts(circleId: string) {
+  const { data, error } = await requireClient().from('posts').select('*').eq('circle_id', circleId).order('created_at', { ascending: false })
+  if (error) throw error
+  return data
+}
+
+export async function listCircleReplies(circleId: string) {
+  const { data, error } = await requireClient().from('circle_replies').select('*').eq('circle_id', circleId).order('created_at')
+  if (error) throw error
+  return data
+}
+
+export async function createCircleReply(input: CircleReplyInsert) {
+  const { data, error } = await requireClient().from('circle_replies').insert(input).select().single()
   if (error) throw error
   return data
 }

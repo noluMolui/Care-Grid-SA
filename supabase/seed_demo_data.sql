@@ -59,26 +59,67 @@ with demo_author as (
   order by created_at
   limit 1
 )
-insert into public.posts (author_id, body, category, is_anonymous)
-select demo_author.id, demo.body, demo.category, true
+insert into public.circle_memberships (circle_id, user_id)
+select circles.id, demo_author.id
+from demo_author
+cross join public.circles
+on conflict (circle_id, user_id) do nothing;
+
+with demo_author as (
+  select id
+  from public.profiles
+  order by created_at
+  limit 1
+)
+insert into public.posts (author_id, body, category, circle_id, is_anonymous)
+select demo_author.id, demo.body, demo.category, circles.id, true
 from demo_author
 cross join (
   values
     (
       'After three consecutive night shifts, what helps you reset before the next handover? Sharing small routines that have worked for our team.',
-      'Night Shift Support'::text
+      'Night Shift Support'::text,
+      'night-shift-support'::text
     ),
     (
       'CHW teams: how are you protecting short breaks when the outreach list keeps growing? Looking for realistic ideas that work in busy clinics.',
-      'CHW Community'::text
+      'CHW Community'::text,
+      'chw-community'::text
     ),
     (
       'A difficult case stayed with me after my shift today. I am grateful for peer spaces where we can debrief without judgement or patient-identifying details.',
-      'Nursing'::text
+      'Nursing'::text,
+      'nursing-peer-support'::text
     )
-) as demo(body, category)
+) as demo(body, category, circle_slug)
+join public.circles on circles.slug = demo.circle_slug
 where not exists (
   select 1
   from public.posts existing
   where existing.body = demo.body
+);
+
+with demo_author as (
+  select id
+  from public.profiles
+  order by created_at
+  limit 1
+),
+demo_post as (
+  select id, circle_id
+  from public.posts
+  where body = 'After three consecutive night shifts, what helps you reset before the next handover? Sharing small routines that have worked for our team.'
+  limit 1
+)
+insert into public.circle_replies (circle_id, post_id, author_id, body, is_anonymous)
+select demo_post.circle_id, demo_post.id, demo_author.id,
+  'A short wind-down routine and checking in with a colleague has helped our team.',
+  true
+from demo_author
+cross join demo_post
+where not exists (
+  select 1
+  from public.circle_replies existing
+  where existing.post_id = demo_post.id
+    and existing.body = 'A short wind-down routine and checking in with a colleague has helped our team.'
 );
