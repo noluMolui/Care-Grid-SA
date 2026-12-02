@@ -11,9 +11,21 @@ The `.env` file is local-only and must not be committed.
 
 ## Supabase database
 
-Apply migrations in `supabase/migrations/` through the Supabase CLI or the SQL editor. The migrations create the profile, resource, check-in, post, bookmark, and report tables, triggers, account-deletion function, and RLS policies.
+Apply migrations in `supabase/migrations/` through the Supabase CLI or the SQL editor. The migrations create the profile, resource, check-in, post, circle, membership, reply, bookmark, and report tables, triggers, account-deletion function, and RLS policies.
 
-To populate the hosted project with demonstration content, run `supabase/seed_demo_data.sql` in the SQL editor after at least one user has registered. The seed is idempotent and inserts published South African clinician-support resources and sample peer posts.
+The peer-circle migration creates three initial circles. Users must join a circle before they can read its posts and replies or create new discussion content. Applying migrations does not delete existing community posts; older category-based posts remain outside a circle.
+
+To populate the hosted project with demonstration content, run `supabase/seed_demo_data.sql` in the SQL editor after at least one user has registered and migrations are applied. The seed is idempotent and inserts published South African clinician-support resources, sample circle posts, and a sample reply.
+
+### Protecting profile roles
+
+For existing projects, apply `supabase/migrations/20261202150000_protect_profile_roles.sql` through the Supabase CLI or SQL Editor. Redeploying the frontend alone does not apply this database fix.
+
+The trigger rejects role changes from browser-authenticated requests, including requests by app administrators, with a permission error. It also blocks inserting an `Admin` profile after deleting an existing profile. Normal profile edits and non-admin signup roles remain supported.
+
+Role changes must use a trusted database operation: the SQL Editor (`postgres`) or a server-side service-role client. Never put a service-role key in a `VITE_*` variable or the browser. Review existing `Admin` profiles for unauthorized promotions; this migration prevents future promotions but does not identify or demote existing accounts automatically.
+
+The regression cases in `supabase/tests/database/001_profile_role_security.test.sql` can be run with `supabase test db` against a configured local Supabase stack. They run in a transaction and roll back their test data.
 
 ## Authentication
 

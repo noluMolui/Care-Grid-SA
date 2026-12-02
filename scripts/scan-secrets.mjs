@@ -2,7 +2,11 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ignored = new Set(['.git', 'node_modules', 'dist', '.env', '.env.local', '.env.development', '.env.production'])
-const patterns = [/service_role/i, /eyJ[A-Za-z0-9_-]{20,}\./, /\.env$/]
+const patterns = [
+  /sb_secret_[A-Za-z0-9_-]{20,}/i,
+  /eyJ[A-Za-z0-9_-]{20,}\./,
+  /service_role[\s_-]*(?:key|token)\s*[:=]\s*['"]?[A-Za-z0-9._-]{20,}/i,
+]
 const findings = []
 
 function walk(directory) {

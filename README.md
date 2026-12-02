@@ -35,7 +35,8 @@ Frontline healthcare workers need practical support that is available during and
 
 ### Peer support and community
 
-- Peer support directory
+- Database-backed peer circles with membership and threaded replies
+- Join and leave peer circles
 - Community categories and filtering
 - Anonymous post creation
 - Post ownership controls
@@ -82,7 +83,7 @@ Frontline healthcare workers need practical support that is available during and
 | `/forgot-password` | Request a password reset link |
 | `/reset-password` | Set a new password |
 | `/dashboard` | Personal dashboard and recent activity |
-| `/peer-support` | Peer facilitator support |
+| `/peer-support` | Browse, join, and participate in peer circles |
 | `/crisis-help` | Crisis contacts and de-escalation support |
 | `/resources` | Search and bookmark resources |
 | `/wellness-tracker` | Create and manage private check-ins |
@@ -95,31 +96,34 @@ Frontline healthcare workers need practical support that is available during and
 
 ```text
 Care-Grid-SA/
-â”œâ”€â”€ docs/
-â”‚   â”œâ”€â”€ designs/                 # Stitch-aligned screen references
-â”‚   â”œâ”€â”€ SETUP.md                 # Supabase and deployment setup
-â”‚   â””â”€â”€ CareGrid-SA-PRD.pdf
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ components/              # Shared UI, shell, dialogs, and controls
-â”‚   â”œâ”€â”€ context/                 # Authentication and application state
-â”‚   â”œâ”€â”€ lib/
-â”‚   â”‚   â”œâ”€â”€ repositories.ts      # Typed Supabase data access
-â”‚   â”‚   â””â”€â”€ supabase.ts          # Supabase client and domain types
-â”‚   â”œâ”€â”€ screens/                 # Application screens
-â”‚   â””â”€â”€ theme/                   # Design tokens
-â”œâ”€â”€ supabase/
-â”‚   â”œâ”€â”€ migrations/              # Database schema and RLS migrations
-â”‚   â”œâ”€â”€ seed_demo_data.sql       # Demo resources and peer posts
-â”‚   â””â”€â”€ tests/database/          # Database policy assertions
-â”œâ”€â”€ tests/
-â”‚   â”œâ”€â”€ component/               # React component tests
-â”‚   â””â”€â”€ unit/                    # Unit tests
-â”œâ”€â”€ scripts/                     # Project verification scripts
-â”œâ”€â”€ .env.example                 # Required environment variable names
-â””â”€â”€ vercel.json                  # SPA rewrite configuration
+|-- docs/
+|   |-- designs/                  # Stitch-aligned screen references
+|   |-- PRD.md                    # Product requirements
+|   |-- SETUP.md                  # Supabase and deployment setup
+|   `-- CareGrid-SA-PRD.pdf       # Original PRD
+|-- src/
+|   |-- components/               # Shared UI, shell, dialogs, and controls
+|   |-- context/                  # Authentication and application state
+|   |-- lib/
+|   |   |-- repositories.ts       # Typed Supabase data access
+|   |   `-- supabase.ts           # Supabase client and domain types
+|   |-- screens/                  # Application screens
+|   `-- theme/                    # Design tokens
+|-- supabase/
+|   |-- migrations/               # Database schema and RLS migrations
+|   |-- seed_demo_data.sql        # Demo resources and peer posts
+|   `-- tests/database/           # Database policy assertions
+|-- tests/
+|   |-- component/                # React component tests
+|   `-- unit/                     # Unit tests
+|-- scripts/                      # Project verification scripts
+|-- IMPLEMENTATION_PLAN.md        # Implementation phases and requirements
+|-- CareGrid-Implementation Plan.pdf # Original plan
+|-- .env.example                  # Required environment variable names
+`-- vercel.json                   # SPA rewrite configuration
 ```
 
-The implementation plan is maintained in the repository's `CareGrid-Implementation Plan.pdf`. The implementation was completed incrementally through foundation, screen and visual alignment, backend integration, data workflow, product improvement, accessibility, and deployment phases.
+The [implementation plan](IMPLEMENTATION_PLAN.md) and [product requirements](docs/PRD.md) are available in Markdown, alongside the original PDF source documents. The implementation was completed incrementally through foundation, screen and visual alignment, backend integration, data workflow, product improvement, accessibility, and deployment phases.
 
 ## Getting started
 
@@ -168,31 +172,36 @@ Apply the migrations in `supabase/migrations/` using the Supabase CLI or the Sup
 - `resources`
 - `check_ins`
 - `posts`
+- `circles`
+- `circle_memberships`
+- `circle_replies`
 - `resource_bookmarks`
 - `post_reports`
 
 The migrations also create the new-user profile trigger, account deletion function, timestamp triggers, indexes, and Row Level Security policies.
 
-For demonstration content, run `supabase/seed_demo_data.sql` after at least one user has registered. The seed script is idempotent and adds South African healthcare-worker resources and sample peer posts.
+For demonstration content, run `supabase/seed_demo_data.sql` after at least one user has registered and the migrations have been applied. The seed script is idempotent and adds South African healthcare-worker resources, sample circle posts, and a sample reply.
 
 ### Authentication redirect URLs
 
-Add these URLs in Supabase under **Authentication â†’ URL Configuration**:
+Add these URLs in Supabase under **Authentication > URL Configuration**:
 
 ```text
 http://localhost:5173/reset-password
-https://your-production-domain/reset-password
+https://caregridsouthafrica.vercel.app/reset-password
 ```
 
-(https://caregridsouthafrica.vercel.app/)
+Live app: https://caregridsouthafrica.vercel.app/
 
 ## Security and permissions
 
 CareGrid SA uses Supabase Row Level Security instead of relying only on frontend checks.
 
 - Users can read and update their own profile.
+- Browser requests cannot change profile roles or create an `Admin` profile. Role assignment requires a trusted database administrator or server-side service-role operation.
 - Users can only read, create, update, and delete their own check-ins.
 - Users can create posts as themselves and manage their own posts.
+- Circle membership is user-controlled; only members can publish circle posts or replies.
 - Authenticated users can read published resources.
 - Resource creation, editing, and deletion are restricted to administrators.
 - Bookmarks are private to the owning user.
@@ -201,6 +210,8 @@ CareGrid SA uses Supabase Row Level Security instead of relying only on frontend
 - Account deletion uses a protected Supabase function.
 
 This means the database remains protected even if a user bypasses the interface and sends requests directly to Supabase.
+
+Existing Supabase projects must apply `supabase/migrations/20261202150000_protect_profile_roles.sql` to enable the role guard. See [the role-security setup instructions](docs/SETUP.md#protecting-profile-roles), including reviewing existing administrator accounts.
 
 ## Testing and verification
 

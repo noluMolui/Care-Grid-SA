@@ -30,7 +30,7 @@ export function S9Community() {
     setSaving(true)
     setError(null)
     try {
-      const post = await createPost({ author_id: authUser.id, body: body.trim(), category, is_anonymous: anonymous })
+      const post = await createPost({ author_id: authUser.id, body: body.trim(), category, circle_id: null, is_anonymous: anonymous })
       setPosts(current => [post, ...current])
       setBody('')
       setOpen(false)

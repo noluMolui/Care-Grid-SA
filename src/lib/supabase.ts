@@ -33,6 +33,24 @@ export type Database = {
         Update: PostUpdate
         Relationships: []
       }
+      circles: {
+        Row: Circle
+        Insert: CircleInsert
+        Update: never
+        Relationships: []
+      }
+      circle_memberships: {
+        Row: CircleMembership
+        Insert: CircleMembershipInsert
+        Update: never
+        Relationships: []
+      }
+      circle_replies: {
+        Row: CircleReply
+        Insert: CircleReplyInsert
+        Update: never
+        Relationships: []
+      }
       resource_bookmarks: {
         Row: ResourceBookmark
         Insert: ResourceBookmarkInsert
@@ -65,7 +83,7 @@ export type Profile = {
   updated_at: string
 }
 export type ProfileInsert = Omit<Profile, 'created_at' | 'updated_at'>
-export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'role' | 'facility' | 'phone' | 'notifications_enabled' | 'theme'>>
+export type ProfileUpdate = Partial<Pick<Profile, 'full_name' | 'facility' | 'phone' | 'notifications_enabled' | 'theme'>>
 
 export type Resource = {
   id: string
@@ -100,12 +118,39 @@ export type Post = {
   author_id: string
   body: string
   category: 'General' | 'Nursing' | 'CHW' | 'Night Shift Support' | 'CHW Community'
+  circle_id: string | null
   is_anonymous: boolean
   created_at: string
   updated_at: string
 }
 export type PostInsert = Omit<Post, 'id' | 'created_at' | 'updated_at'>
 export type PostUpdate = Partial<Pick<Post, 'body' | 'category' | 'is_anonymous'>>
+
+export type Circle = {
+  id: string
+  slug: string
+  name: string
+  description: string
+  created_at: string
+}
+export type CircleInsert = Omit<Circle, 'id' | 'created_at'>
+export type CircleMembership = {
+  circle_id: string
+  user_id: string
+  joined_at: string
+}
+export type CircleMembershipInsert = Omit<CircleMembership, 'joined_at'>
+export type CircleReply = {
+  id: string
+  circle_id: string
+  post_id: string
+  author_id: string
+  body: string
+  is_anonymous: boolean
+  created_at: string
+}
+export type CircleReplyInsert = Omit<CircleReply, 'id' | 'created_at'>
+export type PeerCircle = Circle & { joined: boolean }
 
 export type ResourceBookmark = {
   user_id: string
