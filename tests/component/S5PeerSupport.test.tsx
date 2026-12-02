@@ -12,9 +12,11 @@ const mocks = vi.hoisted(() => ({
   leaveCircle: vi.fn(),
 }))
 
+const appContext = vi.hoisted(() => ({ authUser: { id: 'user-1' } }))
+
 vi.mock('../../src/lib/repositories', () => mocks)
 vi.mock('../../src/context/AppContext', () => ({
-  useAppContext: () => ({ authUser: { id: 'user-1' } }),
+  useAppContext: () => appContext,
 }))
 
 import { S5PeerSupport } from '../../src/screens/S5PeerSupport'
