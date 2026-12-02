@@ -4,6 +4,9 @@
 
 CareGrid SA supports community health workers, nurses, clinic support staff, and facilitators who face burnout, fatigue, difficult shifts, and limited access to confidential support.
 
+- **Live app:** https://caregridsouthafrica.vercel.app/
+- **Video walkthrough (Loom):** https://www.loom.com/share/d7a1abfac1db4293afc668bf84369569
+
 ## The problem
 
 Frontline healthcare workers need practical support that is available during and after demanding shifts. Existing support is often fragmented across phone numbers, informal groups, and separate wellness tools. CareGrid SA brings those needs together in one accessible Progressive Web App:
